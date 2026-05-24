@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String       @id @default(cuid())
+  clerkId             String       @unique
+  email               String       @unique
+  credits             Int          @default(0)
+  freeLeadsRemaining  Int          @default(10)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  payments            Payment[]
+  searches            LeadSearch[]
+
+  @@index([clerkId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  amount            Int
+  credits           Int
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model LeadSearch {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    String
+  location    String
+  creditsUsed    Int      @default(0)
+  freeLeadsUsed  Int      @default(0)
+  leadsCount     Int      @default(0)
+  results     Json
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
